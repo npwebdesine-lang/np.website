@@ -347,6 +347,12 @@ class ScrollAndMagneticSystem {
   constructor() {
     if (typeof gsap === "undefined") return;
 
+    // Store listener references for cleanup
+    this.magneticListeners = new Map();
+    this.navbarScrollListener = null;
+    this.lenisInstance = null;
+    this.rafId = null;
+
     this.initMagneticButtons();
     this.initNavbarScrollState();
     this.initLenisScrolling();
@@ -356,7 +362,8 @@ class ScrollAndMagneticSystem {
     // Premium magnetic button effect
     const magneticEls = document.querySelectorAll("[data-magnetic]");
     magneticEls.forEach((el) => {
-      el.addEventListener("mousemove", (e) => {
+      // Create stored listeners for this element
+      const moveListener = (e) => {
         const rect = el.getBoundingClientRect();
         const x = e.clientX - rect.left - rect.width / 2;
         const y = e.clientY - rect.top - rect.height / 2;
@@ -377,9 +384,9 @@ class ScrollAndMagneticSystem {
             ease: "power2.out",
           });
         }
-      });
+      };
 
-      el.addEventListener("mouseleave", () => {
+      const leaveListener = () => {
         gsap.to(el, {
           x: 0,
           y: 0,
@@ -395,29 +402,36 @@ class ScrollAndMagneticSystem {
             ease: "elastic.out(1, 0.3)",
           });
         }
-      });
+      };
+
+      // Store listeners in Map
+      this.magneticListeners.set(el, { moveListener, leaveListener });
+
+      // Add listeners
+      el.addEventListener("mousemove", moveListener);
+      el.addEventListener("mouseleave", leaveListener);
     });
   }
 
   initNavbarScrollState() {
     const navbar = document.getElementById("navbar");
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (window.scrollY > 50) {
-          navbar.classList.add("nav--scrolled");
-        } else {
-          navbar.classList.remove("nav--scrolled");
-        }
-      },
-      { passive: true }
-    );
+    if (!navbar) return;
+
+    this.navbarScrollListener = () => {
+      if (window.scrollY > 50) {
+        navbar.classList.add("nav--scrolled");
+      } else {
+        navbar.classList.remove("nav--scrolled");
+      }
+    };
+
+    window.addEventListener("scroll", this.navbarScrollListener, { passive: true });
   }
 
   initLenisScrolling() {
     // Lenis smooth scrolling (if loaded)
     if (typeof Lenis !== "undefined") {
-      const lenis = new Lenis({
+      this.lenisInstance = new Lenis({
         duration: 1.2,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         direction: "vertical",
@@ -426,16 +440,38 @@ class ScrollAndMagneticSystem {
         smoothTouch: false,
       });
 
-      function raf(time) {
-        lenis.raf(time);
-        requestAnimationFrame(raf);
-      }
-      requestAnimationFrame(raf);
+      const raf = (time) => {
+        this.lenisInstance.raf(time);
+        this.rafId = requestAnimationFrame(raf);
+      };
+      this.rafId = requestAnimationFrame(raf);
     }
   }
 
   dispose() {
-    // Event listeners handled by garbage collection
+    // Remove magnetic button listeners
+    this.magneticListeners.forEach((listeners, el) => {
+      el.removeEventListener("mousemove", listeners.moveListener);
+      el.removeEventListener("mouseleave", listeners.leaveListener);
+    });
+    this.magneticListeners.clear();
+
+    // Remove scroll listener
+    if (this.navbarScrollListener) {
+      window.removeEventListener("scroll", this.navbarScrollListener);
+    }
+
+    // Stop Lenis RAF loop
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    // Stop Lenis instance
+    if (this.lenisInstance) {
+      this.lenisInstance.destroy();
+      this.lenisInstance = null;
+    }
   }
 }
 
@@ -446,10 +482,28 @@ class ModalFormSystem {
   constructor() {
     this.waNumber = "972547492977";
     this.leadModal = document.getElementById("leadModal");
-    this.currentStep = 0;
     this.selectedService = "פרויקט חדש";
 
+    // Store all listener references
+    this.openModalListeners = [];
+    this.closeModalListener = null;
+    this.backdropClickListener = null;
+    this.btnNext1Listener = null;
+    this.btnNext2Listener = null;
+    this.serviceOptionListeners = [];
+    this.timeoutIds = [];
+
     if (!this.leadModal) return;
+
+    // Cache DOM elements to avoid duplicate queries
+    this.step1 = document.getElementById("step1");
+    this.step2 = document.getElementById("step2");
+    this.step3 = document.getElementById("step3");
+    this.btnNext1 = document.getElementById("btnNext1");
+    this.btnNext2 = document.getElementById("btnNext2");
+    this.leadNameInput = document.getElementById("leadName");
+    this.progressBar = document.getElementById("progressBar");
+    this.leadBusiness = document.getElementById("leadBusiness");
 
     this.init();
   }
@@ -464,93 +518,90 @@ class ModalFormSystem {
     const btnsOpen = document.querySelectorAll(".open-modal-btn, .float-wa");
     const closeBtn = document.getElementById("closeLeadModal");
 
+    // Store listeners for each open button
     btnsOpen.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
+      const listener = (e) => {
         e.preventDefault();
         this.openModal();
-      });
+      };
+      this.openModalListeners.push({ btn, listener });
+      btn.addEventListener("click", listener);
     });
 
+    // Store close button listener
     if (closeBtn) {
-      closeBtn.addEventListener("click", () => this.closeModal());
+      this.closeModalListener = () => this.closeModal();
+      closeBtn.addEventListener("click", this.closeModalListener);
     }
 
-    // Close on backdrop click
-    this.leadModal.addEventListener("click", (e) => {
+    // Store backdrop click listener
+    this.backdropClickListener = (e) => {
       if (e.target === this.leadModal) {
         this.closeModal();
       }
-    });
+    };
+    this.leadModal.addEventListener("click", this.backdropClickListener);
   }
 
   setupStepNavigation() {
-    const step1 = document.getElementById("step1");
-    const step2 = document.getElementById("step2");
-    const step3 = document.getElementById("step3");
-    const btnNext1 = document.getElementById("btnNext1");
-    const btnNext2 = document.getElementById("btnNext2");
-    const leadNameInput = document.getElementById("leadName");
-    const progressBar = document.getElementById("progressBar");
-
-    if (btnNext1) {
-      btnNext1.addEventListener("click", () => {
-        if (leadNameInput && leadNameInput.value.trim() !== "") {
-          step1.classList.remove("active");
-          step2.classList.add("active");
-          progressBar.style.width = "66%";
-        } else if (leadNameInput) {
-          leadNameInput.style.borderColor = "#ff4757";
-          setTimeout(() => {
-            leadNameInput.style.borderColor = "";
+    if (this.btnNext1) {
+      this.btnNext1Listener = () => {
+        if (this.leadNameInput && this.leadNameInput.value.trim() !== "") {
+          this.step1?.classList.remove("active");
+          this.step2?.classList.add("active");
+          if (this.progressBar) this.progressBar.style.width = "66%";
+        } else if (this.leadNameInput) {
+          this.leadNameInput.style.borderColor = "#ff4757";
+          const timeoutId = setTimeout(() => {
+            this.leadNameInput.style.borderColor = "";
           }, 2000);
+          this.timeoutIds.push(timeoutId);
         }
-      });
+      };
+      this.btnNext1.addEventListener("click", this.btnNext1Listener);
     }
 
-    if (btnNext2) {
-      btnNext2.addEventListener("click", () => {
-        this.submitForm(step2, step3, progressBar, leadNameInput);
-      });
+    if (this.btnNext2) {
+      this.btnNext2Listener = () => {
+        this.submitForm();
+      };
+      this.btnNext2.addEventListener("click", this.btnNext2Listener);
     }
   }
 
   setupServiceSelection() {
     document.querySelectorAll(".service-option").forEach((opt) => {
-      opt.addEventListener("click", () => {
+      const listener = () => {
         document
           .querySelectorAll(".service-option")
           .forEach((o) => o.classList.remove("selected"));
         opt.classList.add("selected");
         this.selectedService = opt.dataset.value || "פרויקט חדש";
 
-        const btnNext2 = document.getElementById("btnNext2");
-        if (btnNext2) {
-          btnNext2.removeAttribute("disabled");
+        if (this.btnNext2) {
+          this.btnNext2.removeAttribute("disabled");
         }
-      });
+      };
+      this.serviceOptionListeners.push({ opt, listener });
+      opt.addEventListener("click", listener);
     });
   }
 
   openModal() {
-    const step1 = document.getElementById("step1");
-    const step2 = document.getElementById("step2");
-    const step3 = document.getElementById("step3");
-    const progressBar = document.getElementById("progressBar");
-
     this.leadModal.classList.add("is-open");
-    if (step1) step1.classList.add("active");
-    if (step2) step2.classList.remove("active");
-    if (step3) step3.classList.remove("active");
-    if (progressBar) progressBar.style.width = "33%";
+    if (this.step1) this.step1.classList.add("active");
+    if (this.step2) this.step2.classList.remove("active");
+    if (this.step3) this.step3.classList.remove("active");
+    if (this.progressBar) this.progressBar.style.width = "33%";
   }
 
   closeModal() {
     this.leadModal.classList.remove("is-open");
   }
 
-  submitForm(step2, step3, progressBar, leadNameInput) {
-    const clientName = leadNameInput?.value.trim() || "Guest";
-    const bizName = document.getElementById("leadBusiness")?.value.trim() || "";
+  submitForm() {
+    const clientName = this.leadNameInput?.value.trim() || "Guest";
+    const bizName = this.leadBusiness?.value.trim() || "";
 
     let pageName = window.location.pathname.split("/").pop().split(".")[0];
     if (!pageName || pageName === "index") pageName = "בית";
@@ -559,21 +610,55 @@ class ModalFormSystem {
     if (bizName) message += `מבית העסק: ${bizName}.\n`;
     message += `\nהגעתי מעמוד ה-${pageName} באתר שלך, ואני מתעניין ב${this.selectedService}. אשמח לשמוע פרטים.`;
 
-    step2.classList.remove("active");
-    step3.classList.add("active");
-    progressBar.style.width = "100%";
+    if (this.step2) this.step2.classList.remove("active");
+    if (this.step3) this.step3.classList.add("active");
+    if (this.progressBar) this.progressBar.style.width = "100%";
 
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       window.open(
         `https://wa.me/${this.waNumber}?text=${encodeURIComponent(message)}`,
         "_blank"
       );
       this.closeModal();
     }, 2000);
+    this.timeoutIds.push(timeoutId);
   }
 
   dispose() {
-    // Event listeners cleaned up by garbage collection
+    // Remove all open button listeners
+    this.openModalListeners.forEach(({ btn, listener }) => {
+      btn.removeEventListener("click", listener);
+    });
+    this.openModalListeners = [];
+
+    // Remove close button listener
+    if (this.closeModalListener) {
+      const closeBtn = document.getElementById("closeLeadModal");
+      if (closeBtn) closeBtn.removeEventListener("click", this.closeModalListener);
+    }
+
+    // Remove backdrop listener
+    if (this.backdropClickListener) {
+      this.leadModal.removeEventListener("click", this.backdropClickListener);
+    }
+
+    // Remove step navigation listeners
+    if (this.btnNext1Listener && this.btnNext1) {
+      this.btnNext1.removeEventListener("click", this.btnNext1Listener);
+    }
+    if (this.btnNext2Listener && this.btnNext2) {
+      this.btnNext2.removeEventListener("click", this.btnNext2Listener);
+    }
+
+    // Remove service option listeners
+    this.serviceOptionListeners.forEach(({ opt, listener }) => {
+      opt.removeEventListener("click", listener);
+    });
+    this.serviceOptionListeners = [];
+
+    // Cancel pending timeouts
+    this.timeoutIds.forEach(id => clearTimeout(id));
+    this.timeoutIds = [];
   }
 }
 
@@ -584,6 +669,7 @@ class ThemeSystem {
   constructor() {
     this.themeBtns = document.querySelectorAll(".theme-btn");
     this.defaultTheme = "theme-indigo";
+    this.themeListeners = new Map();
     this.init();
   }
 
@@ -592,11 +678,13 @@ class ThemeSystem {
     this.applyTheme(savedTheme);
 
     this.themeBtns.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
+      const listener = (e) => {
         e.stopPropagation();
         const themeName = btn.dataset.theme;
         this.applyTheme(themeName);
-      });
+      };
+      this.themeListeners.set(btn, listener);
+      btn.addEventListener("click", listener);
     });
   }
 
@@ -618,7 +706,10 @@ class ThemeSystem {
   }
 
   dispose() {
-    // Event listeners cleaned up
+    this.themeListeners.forEach((listener, btn) => {
+      btn.removeEventListener("click", listener);
+    });
+    this.themeListeners.clear();
   }
 }
 
@@ -630,12 +721,18 @@ class ScenePreloaderSystem {
     this.preloadQueue = {};
     this.currentPage =
       document.getElementById("main-content")?.dataset.page || "index";
+
+    // Store listener references
+    this.clickListener = null;
+    this.themeChangeListener = null;
+    this.beforeUnloadListener = null;
+
     this.init();
   }
 
   init() {
     // Listen for page transitions
-    document.addEventListener("click", (e) => {
+    this.clickListener = (e) => {
       const link = e.target.closest("a");
       if (link && !link.hasAttribute("target")) {
         const href = link.getAttribute("href");
@@ -644,19 +741,22 @@ class ScenePreloaderSystem {
           this.preloadScene(nextPage);
         }
       }
-    });
+    };
+    document.addEventListener("click", this.clickListener);
 
     // Listen for theme changes to relay to scene
-    document.addEventListener("np:themeChange", () => {
+    this.themeChangeListener = () => {
       if (window.NP && window.NP.scene && window.NP.scene.updateColors) {
         window.NP.scene.updateColors();
       }
-    });
+    };
+    document.addEventListener("np:themeChange", this.themeChangeListener);
 
     // Emit page transition event for scene.js
-    window.addEventListener("beforeunload", () => {
+    this.beforeUnloadListener = () => {
       document.dispatchEvent(new CustomEvent("np:pageTransition"));
-    });
+    };
+    window.addEventListener("beforeunload", this.beforeUnloadListener);
   }
 
   preloadScene(pageName) {
@@ -673,7 +773,15 @@ class ScenePreloaderSystem {
   }
 
   dispose() {
-    // Cleanup
+    if (this.clickListener) {
+      document.removeEventListener("click", this.clickListener);
+    }
+    if (this.themeChangeListener) {
+      document.removeEventListener("np:themeChange", this.themeChangeListener);
+    }
+    if (this.beforeUnloadListener) {
+      window.removeEventListener("beforeunload", this.beforeUnloadListener);
+    }
   }
 }
 
@@ -686,30 +794,48 @@ class MobileMenuSystem {
     this.mobileMenu = document.getElementById("mobileMenu");
     this.mobileClose = document.getElementById("mobileClose");
 
+    // Store listener references
+    this.burgerListener = null;
+    this.closeListener = null;
+    this.linkListeners = [];
+
     if (!this.burgerBtn || !this.mobileMenu) return;
 
     this.init();
   }
 
   init() {
-    this.burgerBtn.addEventListener("click", () => {
+    this.burgerListener = () => {
       this.mobileMenu.classList.add("is-open");
-    });
+    };
+    this.burgerBtn.addEventListener("click", this.burgerListener);
 
-    this.mobileClose.addEventListener("click", () => {
+    this.closeListener = () => {
       this.mobileMenu.classList.remove("is-open");
-    });
+    };
+    this.mobileClose.addEventListener("click", this.closeListener);
 
     // Close menu on link click
     this.mobileMenu.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
+      const listener = () => {
         this.mobileMenu.classList.remove("is-open");
-      });
+      };
+      this.linkListeners.push({ link, listener });
+      link.addEventListener("click", listener);
     });
   }
 
   dispose() {
-    // Cleanup
+    if (this.burgerListener && this.burgerBtn) {
+      this.burgerBtn.removeEventListener("click", this.burgerListener);
+    }
+    if (this.closeListener && this.mobileClose) {
+      this.mobileClose.removeEventListener("click", this.closeListener);
+    }
+    this.linkListeners.forEach(({ link, listener }) => {
+      link.removeEventListener("click", listener);
+    });
+    this.linkListeners = [];
   }
 }
 
