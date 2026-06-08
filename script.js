@@ -331,17 +331,40 @@ class AnimationSystem {
   }
 
   dispose() {
-    // ScrollTrigger instances are cleaned up by GSAP internally
+    // Kill all ScrollTrigger instances created by this system
+    if (typeof ScrollTrigger !== "undefined") {
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+    }
+    // Kill all GSAP animations on titles, grids
+    gsap.killTweensOf(".hero-title, .section-title, .grid-2, .grid-3, .portfolio-grid, .addons-grid, .principles-grid, .services-grid, .process-track, .options-grid, .reveal");
   }
 }
 
 // =========================================
-// INITIALIZATION
+// INITIALIZATION & CLEANUP
 // =========================================
 
+let systemInstances = {
+  cursor: null,
+  tilt: null,
+  animation: null,
+};
+
 document.addEventListener("DOMContentLoaded", () => {
-  // Initialize core systems
-  const cursorSystem = new CursorSystem();
-  const tiltSystem = new TiltAndSpotlightSystem();
-  const animationSystem = new AnimationSystem();
+  // Initialize all systems in order
+  systemInstances.cursor = new CursorSystem();
+  systemInstances.tilt = new TiltAndSpotlightSystem();
+  systemInstances.animation = new AnimationSystem();
+
+  console.log("✓ All UI systems initialized");
+
+  // Cleanup on navigation/unload
+  const cleanup = () => {
+    if (systemInstances.cursor) systemInstances.cursor.dispose();
+    if (systemInstances.tilt) systemInstances.tilt.dispose();
+    if (systemInstances.animation) systemInstances.animation.dispose();
+  };
+
+  window.addEventListener("beforeunload", cleanup);
+  document.addEventListener("np:pageTransition", cleanup);
 });
