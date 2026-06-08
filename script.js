@@ -13,6 +13,11 @@ class CursorSystem {
     this.cursorDot = document.getElementById("cursor-dot");
     this.cursorRing = document.getElementById("cursor-ring");
     this.isSupported = window.matchMedia("(pointer: fine)").matches;
+    this.tickerCallback = null;
+    this.mouseMoveListener = null;
+    this.interactiveHoverListener = null;
+    this.interactiveLeaveListener = null;
+    this.interactiveElements = [];
 
     if (!this.isSupported || !this.cursorDot || typeof gsap === "undefined") {
       return; // Disable on touch devices or if GSAP not loaded
@@ -22,18 +27,18 @@ class CursorSystem {
     this.mouseY = 0;
     this.ringX = 0;
     this.ringY = 0;
-    this.tickerCallback = null; // Store callback for proper cleanup
 
     this.init();
   }
 
   init() {
-    // Track mouse position
-    window.addEventListener("mousemove", (e) => {
+    // Store mousemove listener for cleanup
+    this.mouseMoveListener = (e) => {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       gsap.set(this.cursorDot, { x: this.mouseX, y: this.mouseY });
-    });
+    };
+    window.addEventListener("mousemove", this.mouseMoveListener);
 
     // Animate ring with lag via GSAP ticker
     this.tickerCallback = () => {
@@ -44,22 +49,35 @@ class CursorSystem {
     gsap.ticker.add(this.tickerCallback);
 
     // Scale cursor on hover of interactive elements
-    document
-      .querySelectorAll("a, button, .glass-card, .theme-btn, .service-option")
-      .forEach((el) => {
-        el.addEventListener("mouseenter", () => {
-          document.body.classList.add("cursor-hover");
-        });
-        el.addEventListener("mouseleave", () => {
-          document.body.classList.remove("cursor-hover");
-        });
-      });
+    this.interactiveElements = Array.from(
+      document.querySelectorAll("a, button, .glass-card, .theme-btn, .service-option")
+    );
+
+    this.interactiveHoverListener = () => {
+      document.body.classList.add("cursor-hover");
+    };
+    this.interactiveLeaveListener = () => {
+      document.body.classList.remove("cursor-hover");
+    };
+
+    this.interactiveElements.forEach((el) => {
+      el.addEventListener("mouseenter", this.interactiveHoverListener);
+      el.addEventListener("mouseleave", this.interactiveLeaveListener);
+    });
   }
 
   dispose() {
+    if (this.mouseMoveListener) {
+      window.removeEventListener("mousemove", this.mouseMoveListener);
+    }
     if (this.tickerCallback) {
       gsap.ticker.remove(this.tickerCallback);
     }
+    this.interactiveElements.forEach((el) => {
+      el.removeEventListener("mouseenter", this.interactiveHoverListener);
+      el.removeEventListener("mouseleave", this.interactiveLeaveListener);
+    });
+    this.interactiveElements = [];
   }
 }
 
@@ -70,6 +88,8 @@ class TiltAndSpotlightSystem {
   constructor() {
     this.cards = document.querySelectorAll(".glass-card:not(.modal-content)");
     this.isSupported = window.matchMedia("(hover: hover)").matches;
+    this.cardHoverListeners = new Map();
+    this.cardLeaveListeners = new Map();
     if (typeof gsap === "undefined") return;
 
     this.init();
@@ -81,8 +101,14 @@ class TiltAndSpotlightSystem {
     }
 
     this.cards.forEach((card) => {
-      card.addEventListener("mousemove", (e) => this.onCardHover(card, e));
-      card.addEventListener("mouseleave", (e) => this.onCardLeave(card));
+      const hoverListener = (e) => this.onCardHover(card, e);
+      const leaveListener = () => this.onCardLeave(card);
+
+      this.cardHoverListeners.set(card, hoverListener);
+      this.cardLeaveListeners.set(card, leaveListener);
+
+      card.addEventListener("mousemove", hoverListener);
+      card.addEventListener("mouseleave", leaveListener);
     });
   }
 
@@ -149,9 +175,18 @@ class TiltAndSpotlightSystem {
 
   dispose() {
     this.cards.forEach((card) => {
-      card.removeEventListener("mousemove", (e) => this.onCardHover(card, e));
-      card.removeEventListener("mouseleave", (e) => this.onCardLeave(card));
+      const hoverListener = this.cardHoverListeners.get(card);
+      const leaveListener = this.cardLeaveListeners.get(card);
+
+      if (hoverListener) {
+        card.removeEventListener("mousemove", hoverListener);
+      }
+      if (leaveListener) {
+        card.removeEventListener("mouseleave", leaveListener);
+      }
     });
+    this.cardHoverListeners.clear();
+    this.cardLeaveListeners.clear();
   }
 }
 
