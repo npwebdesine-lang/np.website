@@ -1,8 +1,8 @@
 // =========================================
-// SCRIPT.JS - NP Web Studio (Consolidated)
+// SCRIPT.JS - NP Web Studio (Task 1)
 // =========================================
-// Modular architecture with 7 systems communicating via custom events
-// Systems: Cursor, 3D Tilt, Animations, Scroll, Modal, Theme, Preloader
+// Core UI systems: custom cursor, 3D tilt, and scroll-triggered animations
+// Systems: Cursor, 3D Tilt, Animations
 // =========================================
 
 // =========================================
@@ -22,6 +22,7 @@ class CursorSystem {
     this.mouseY = 0;
     this.ringX = 0;
     this.ringY = 0;
+    this.tickerCallback = null; // Store callback for proper cleanup
 
     this.init();
   }
@@ -35,11 +36,12 @@ class CursorSystem {
     });
 
     // Animate ring with lag via GSAP ticker
-    gsap.ticker.add(() => {
+    this.tickerCallback = () => {
       this.ringX += (this.mouseX - this.ringX) * 0.15;
       this.ringY += (this.mouseY - this.ringY) * 0.15;
       gsap.set(this.cursorRing, { x: this.ringX, y: this.ringY });
-    });
+    };
+    gsap.ticker.add(this.tickerCallback);
 
     // Scale cursor on hover of interactive elements
     document
@@ -55,9 +57,9 @@ class CursorSystem {
   }
 
   dispose() {
-    gsap.ticker.remove((time) => {
-      // Cursor animation removal handled by GSAP internally
-    });
+    if (this.tickerCallback) {
+      gsap.ticker.remove(this.tickerCallback);
+    }
   }
 }
 
@@ -74,6 +76,10 @@ class TiltAndSpotlightSystem {
   }
 
   init() {
+    if (!this.isSupported) {
+      return; // Mobile: don't attach tilt listeners
+    }
+
     this.cards.forEach((card) => {
       card.addEventListener("mousemove", (e) => this.onCardHover(card, e));
       card.addEventListener("mouseleave", (e) => this.onCardLeave(card));
@@ -154,11 +160,12 @@ class TiltAndSpotlightSystem {
 // =========================================
 class AnimationSystem {
   constructor() {
-    if (
-      typeof gsap === "undefined" ||
-      typeof ScrollTrigger === "undefined"
-    ) {
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") {
+      console.warn("GSAP or ScrollTrigger not loaded");
       return;
+    }
+    if (typeof anime === "undefined") {
+      console.warn("Anime.js not loaded - page load animations disabled");
     }
 
     gsap.registerPlugin(ScrollTrigger);
@@ -172,6 +179,9 @@ class AnimationSystem {
   }
 
   initTypographyAnimations() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return; // Respect accessibility preference
+    }
     // SplitType: animate hero and section titles on scroll
     if (typeof SplitType === "undefined") return;
 
@@ -202,6 +212,9 @@ class AnimationSystem {
   }
 
   initGridAnimations() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return; // Respect accessibility preference
+    }
     // Stagger animations for grid items on scroll
     const grids = document.querySelectorAll(
       ".grid-2, .grid-3, .portfolio-grid, .addons-grid, .principles-grid, .services-grid, .process-track, .options-grid"
@@ -252,6 +265,9 @@ class AnimationSystem {
   }
 
   initPageLoadAnimations() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return; // Respect accessibility preference
+    }
     // Anime.js: micro-interactions on page load
     if (typeof anime === "undefined") return;
 
@@ -285,7 +301,7 @@ class AnimationSystem {
 }
 
 // =========================================
-// ADDITIONAL SYSTEMS (from existing code)
+// INITIALIZATION
 // =========================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -293,161 +309,4 @@ document.addEventListener("DOMContentLoaded", () => {
   const cursorSystem = new CursorSystem();
   const tiltSystem = new TiltAndSpotlightSystem();
   const animationSystem = new AnimationSystem();
-
-  // 4. Navbar Scrolled State & Mobile Menu
-  const navbar = document.getElementById("navbar");
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 50) navbar.classList.add("nav--scrolled");
-    else navbar.classList.remove("nav--scrolled");
-  });
-
-  const burgerBtn = document.getElementById("burgerBtn");
-  const mobileMenu = document.getElementById("mobileMenu");
-  const mobileClose = document.getElementById("mobileClose");
-  if (burgerBtn && mobileMenu && mobileClose) {
-    burgerBtn.addEventListener("click", () =>
-      mobileMenu.classList.add("is-open"),
-    );
-    mobileClose.addEventListener("click", () =>
-      mobileMenu.classList.remove("is-open"),
-    );
-  }
-
-  // 5. Premium Magnetic Buttons
-  if (typeof gsap !== "undefined") {
-    const magneticEls = document.querySelectorAll("[data-magnetic]");
-    magneticEls.forEach((el) => {
-      el.addEventListener("mousemove", (e) => {
-        const rect = el.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
-
-        gsap.to(el, {
-          x: x * 0.3,
-          y: y * 0.3,
-          duration: 0.6,
-          ease: "power2.out",
-        });
-        const inner = el.querySelector(".btn-inner");
-        if (inner)
-          gsap.to(inner, {
-            x: x * 0.15,
-            y: y * 0.15,
-            duration: 0.6,
-            ease: "power2.out",
-          });
-      });
-
-      el.addEventListener("mouseleave", () => {
-        gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.3)" });
-        const inner = el.querySelector(".btn-inner");
-        if (inner)
-          gsap.to(inner, {
-            x: 0,
-            y: 0,
-            duration: 0.8,
-            ease: "elastic.out(1, 0.3)",
-          });
-      });
-    });
-  }
-
-  // 6. THEME SWITCHER
-  const themeBtns = document.querySelectorAll(".theme-btn");
-  function applyTheme(themeName) {
-    document.body.classList.remove(
-      "theme-indigo",
-      "theme-jade",
-      "theme-copper",
-    );
-    document.body.classList.add(themeName);
-    localStorage.setItem("np-theme", themeName);
-    themeBtns.forEach((btn) =>
-      btn.classList.toggle("active", btn.dataset.theme === themeName),
-    );
-  }
-
-  const savedTheme = localStorage.getItem("np-theme") || "theme-indigo";
-  applyTheme(savedTheme);
-  themeBtns.forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      applyTheme(btn.dataset.theme);
-    });
-  });
-
-  // ==========================================
-  // 7. Multi-Step Lead Form (WhatsApp)
-  // ==========================================
-  const waNumber = "972547492977";
-  const leadModal = document.getElementById("leadModal");
-  if (leadModal) {
-    const btnsOpen = document.querySelectorAll(".open-modal-btn, .float-wa");
-    const step1 = document.getElementById("step1");
-    const step2 = document.getElementById("step2");
-    const step3 = document.getElementById("step3");
-    const progressBar = document.getElementById("progressBar");
-    const leadNameInput = document.getElementById("leadName");
-
-    btnsOpen.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        leadModal.classList.add("is-open");
-        step1.classList.add("active");
-        step2.classList.remove("active");
-        step3.classList.remove("active");
-        progressBar.style.width = "33%";
-      });
-    });
-
-    document
-      .getElementById("closeLeadModal")
-      .addEventListener("click", () => leadModal.classList.remove("is-open"));
-
-    document.getElementById("btnNext1").addEventListener("click", () => {
-      if (leadNameInput.value.trim() !== "") {
-        step1.classList.remove("active");
-        step2.classList.add("active");
-        progressBar.style.width = "66%";
-      } else {
-        leadNameInput.style.borderColor = "#ff4757";
-      }
-    });
-
-    let selectedService = "פרויקט חדש";
-    document.querySelectorAll(".service-option").forEach((opt) => {
-      opt.addEventListener("click", () => {
-        document
-          .querySelectorAll(".service-option")
-          .forEach((o) => o.classList.remove("selected"));
-        opt.classList.add("selected");
-        selectedService = opt.dataset.value;
-        document.getElementById("btnNext2").removeAttribute("disabled");
-      });
-    });
-
-    document.getElementById("btnNext2").addEventListener("click", () => {
-      step2.classList.remove("active");
-      step3.classList.add("active");
-      progressBar.style.width = "100%";
-
-      const clientName = leadNameInput.value.trim();
-      const bizName = document.getElementById("leadBusiness").value.trim();
-
-      let pageName = window.location.pathname.split("/").pop().split(".")[0];
-      if (!pageName || pageName === "index") pageName = "בית";
-
-      let message = `היי נתיב, קוראים לי ${clientName}.\n`;
-      if (bizName) message += `מבית העסק: ${bizName}.\n`;
-      message += `\nהגעתי מעמוד ה-${pageName} באתר שלך, ואני מתעניין ב${selectedService}. אשמח לשמוע פרטים.`;
-
-      setTimeout(() => {
-        window.open(
-          `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,
-          "_blank",
-        );
-        leadModal.classList.remove("is-open");
-      }, 2000);
-    });
-  }
 });
