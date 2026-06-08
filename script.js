@@ -341,6 +341,379 @@ class AnimationSystem {
 }
 
 // =========================================
+// 4. SCROLL SYSTEM & MAGNETIC BUTTONS
+// =========================================
+class ScrollAndMagneticSystem {
+  constructor() {
+    if (typeof gsap === "undefined") return;
+
+    this.initMagneticButtons();
+    this.initNavbarScrollState();
+    this.initLenisScrolling();
+  }
+
+  initMagneticButtons() {
+    // Premium magnetic button effect
+    const magneticEls = document.querySelectorAll("[data-magnetic]");
+    magneticEls.forEach((el) => {
+      el.addEventListener("mousemove", (e) => {
+        const rect = el.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+
+        gsap.to(el, {
+          x: x * 0.3,
+          y: y * 0.3,
+          duration: 0.6,
+          ease: "power2.out",
+        });
+
+        const inner = el.querySelector(".btn-inner");
+        if (inner) {
+          gsap.to(inner, {
+            x: x * 0.15,
+            y: y * 0.15,
+            duration: 0.6,
+            ease: "power2.out",
+          });
+        }
+      });
+
+      el.addEventListener("mouseleave", () => {
+        gsap.to(el, {
+          x: 0,
+          y: 0,
+          duration: 0.8,
+          ease: "elastic.out(1, 0.3)",
+        });
+        const inner = el.querySelector(".btn-inner");
+        if (inner) {
+          gsap.to(inner, {
+            x: 0,
+            y: 0,
+            duration: 0.8,
+            ease: "elastic.out(1, 0.3)",
+          });
+        }
+      });
+    });
+  }
+
+  initNavbarScrollState() {
+    const navbar = document.getElementById("navbar");
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (window.scrollY > 50) {
+          navbar.classList.add("nav--scrolled");
+        } else {
+          navbar.classList.remove("nav--scrolled");
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  initLenisScrolling() {
+    // Lenis smooth scrolling (if loaded)
+    if (typeof Lenis !== "undefined") {
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        direction: "vertical",
+        gestureDirection: "vertical",
+        smooth: true,
+        smoothTouch: false,
+      });
+
+      function raf(time) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
+    }
+  }
+
+  dispose() {
+    // Event listeners handled by garbage collection
+  }
+}
+
+// =========================================
+// 5. MODAL & LEAD FORM SYSTEM
+// =========================================
+class ModalFormSystem {
+  constructor() {
+    this.waNumber = "972547492977";
+    this.leadModal = document.getElementById("leadModal");
+    this.currentStep = 0;
+    this.selectedService = "פרויקט חדש";
+
+    if (!this.leadModal) return;
+
+    this.init();
+  }
+
+  init() {
+    this.setupModalTriggers();
+    this.setupStepNavigation();
+    this.setupServiceSelection();
+  }
+
+  setupModalTriggers() {
+    const btnsOpen = document.querySelectorAll(".open-modal-btn, .float-wa");
+    const closeBtn = document.getElementById("closeLeadModal");
+
+    btnsOpen.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.openModal();
+      });
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => this.closeModal());
+    }
+
+    // Close on backdrop click
+    this.leadModal.addEventListener("click", (e) => {
+      if (e.target === this.leadModal) {
+        this.closeModal();
+      }
+    });
+  }
+
+  setupStepNavigation() {
+    const step1 = document.getElementById("step1");
+    const step2 = document.getElementById("step2");
+    const step3 = document.getElementById("step3");
+    const btnNext1 = document.getElementById("btnNext1");
+    const btnNext2 = document.getElementById("btnNext2");
+    const leadNameInput = document.getElementById("leadName");
+    const progressBar = document.getElementById("progressBar");
+
+    if (btnNext1) {
+      btnNext1.addEventListener("click", () => {
+        if (leadNameInput && leadNameInput.value.trim() !== "") {
+          step1.classList.remove("active");
+          step2.classList.add("active");
+          progressBar.style.width = "66%";
+        } else if (leadNameInput) {
+          leadNameInput.style.borderColor = "#ff4757";
+          setTimeout(() => {
+            leadNameInput.style.borderColor = "";
+          }, 2000);
+        }
+      });
+    }
+
+    if (btnNext2) {
+      btnNext2.addEventListener("click", () => {
+        this.submitForm(step2, step3, progressBar, leadNameInput);
+      });
+    }
+  }
+
+  setupServiceSelection() {
+    document.querySelectorAll(".service-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        document
+          .querySelectorAll(".service-option")
+          .forEach((o) => o.classList.remove("selected"));
+        opt.classList.add("selected");
+        this.selectedService = opt.dataset.value || "פרויקט חדש";
+
+        const btnNext2 = document.getElementById("btnNext2");
+        if (btnNext2) {
+          btnNext2.removeAttribute("disabled");
+        }
+      });
+    });
+  }
+
+  openModal() {
+    const step1 = document.getElementById("step1");
+    const step2 = document.getElementById("step2");
+    const step3 = document.getElementById("step3");
+    const progressBar = document.getElementById("progressBar");
+
+    this.leadModal.classList.add("is-open");
+    if (step1) step1.classList.add("active");
+    if (step2) step2.classList.remove("active");
+    if (step3) step3.classList.remove("active");
+    if (progressBar) progressBar.style.width = "33%";
+  }
+
+  closeModal() {
+    this.leadModal.classList.remove("is-open");
+  }
+
+  submitForm(step2, step3, progressBar, leadNameInput) {
+    const clientName = leadNameInput?.value.trim() || "Guest";
+    const bizName = document.getElementById("leadBusiness")?.value.trim() || "";
+
+    let pageName = window.location.pathname.split("/").pop().split(".")[0];
+    if (!pageName || pageName === "index") pageName = "בית";
+
+    let message = `היי נתיב, קוראים לי ${clientName}.\n`;
+    if (bizName) message += `מבית העסק: ${bizName}.\n`;
+    message += `\nהגעתי מעמוד ה-${pageName} באתר שלך, ואני מתעניין ב${this.selectedService}. אשמח לשמוע פרטים.`;
+
+    step2.classList.remove("active");
+    step3.classList.add("active");
+    progressBar.style.width = "100%";
+
+    setTimeout(() => {
+      window.open(
+        `https://wa.me/${this.waNumber}?text=${encodeURIComponent(message)}`,
+        "_blank"
+      );
+      this.closeModal();
+    }, 2000);
+  }
+
+  dispose() {
+    // Event listeners cleaned up by garbage collection
+  }
+}
+
+// =========================================
+// 6. THEME SYSTEM
+// =========================================
+class ThemeSystem {
+  constructor() {
+    this.themeBtns = document.querySelectorAll(".theme-btn");
+    this.defaultTheme = "theme-indigo";
+    this.init();
+  }
+
+  init() {
+    const savedTheme = localStorage.getItem("np-theme") || this.defaultTheme;
+    this.applyTheme(savedTheme);
+
+    this.themeBtns.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const themeName = btn.dataset.theme;
+        this.applyTheme(themeName);
+      });
+    });
+  }
+
+  applyTheme(themeName) {
+    document.body.classList.remove("theme-indigo", "theme-jade", "theme-copper");
+    document.body.classList.add(themeName);
+    localStorage.setItem("np-theme", themeName);
+
+    this.themeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.theme === themeName);
+    });
+
+    // Emit event for scene.js to update colors
+    document.dispatchEvent(
+      new CustomEvent("np:themeChange", {
+        detail: { theme: themeName },
+      })
+    );
+  }
+
+  dispose() {
+    // Event listeners cleaned up
+  }
+}
+
+// =========================================
+// 7. SCENE PRELOADER & NAVIGATION
+// =========================================
+class ScenePreloaderSystem {
+  constructor() {
+    this.preloadQueue = {};
+    this.currentPage =
+      document.getElementById("main-content")?.dataset.page || "index";
+    this.init();
+  }
+
+  init() {
+    // Listen for page transitions
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest("a");
+      if (link && !link.hasAttribute("target")) {
+        const href = link.getAttribute("href");
+        if (href && href.endsWith(".html")) {
+          const nextPage = href.replace(".html", "").replace("./", "");
+          this.preloadScene(nextPage);
+        }
+      }
+    });
+
+    // Listen for theme changes to relay to scene
+    document.addEventListener("np:themeChange", () => {
+      if (window.NP && window.NP.scene && window.NP.scene.updateColors) {
+        window.NP.scene.updateColors();
+      }
+    });
+
+    // Emit page transition event for scene.js
+    window.addEventListener("beforeunload", () => {
+      document.dispatchEvent(new CustomEvent("np:pageTransition"));
+    });
+  }
+
+  preloadScene(pageName) {
+    if (this.preloadQueue[pageName]) {
+      return; // Already preloaded
+    }
+
+    // Signal to scene.js to preload next page's scene
+    document.dispatchEvent(
+      new CustomEvent("np:preloadScene", {
+        detail: { page: pageName },
+      })
+    );
+  }
+
+  dispose() {
+    // Cleanup
+  }
+}
+
+// =========================================
+// 8. MOBILE MENU SYSTEM (Bonus)
+// =========================================
+class MobileMenuSystem {
+  constructor() {
+    this.burgerBtn = document.getElementById("burgerBtn");
+    this.mobileMenu = document.getElementById("mobileMenu");
+    this.mobileClose = document.getElementById("mobileClose");
+
+    if (!this.burgerBtn || !this.mobileMenu) return;
+
+    this.init();
+  }
+
+  init() {
+    this.burgerBtn.addEventListener("click", () => {
+      this.mobileMenu.classList.add("is-open");
+    });
+
+    this.mobileClose.addEventListener("click", () => {
+      this.mobileMenu.classList.remove("is-open");
+    });
+
+    // Close menu on link click
+    this.mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        this.mobileMenu.classList.remove("is-open");
+      });
+    });
+  }
+
+  dispose() {
+    // Cleanup
+  }
+}
+
+// =========================================
 // INITIALIZATION & CLEANUP
 // =========================================
 
@@ -348,6 +721,11 @@ let systemInstances = {
   cursor: null,
   tilt: null,
   animation: null,
+  scroll: null,
+  modal: null,
+  theme: null,
+  preloader: null,
+  mobileMenu: null,
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -355,6 +733,11 @@ document.addEventListener("DOMContentLoaded", () => {
   systemInstances.cursor = new CursorSystem();
   systemInstances.tilt = new TiltAndSpotlightSystem();
   systemInstances.animation = new AnimationSystem();
+  systemInstances.scroll = new ScrollAndMagneticSystem();
+  systemInstances.modal = new ModalFormSystem();
+  systemInstances.theme = new ThemeSystem();
+  systemInstances.preloader = new ScenePreloaderSystem();
+  systemInstances.mobileMenu = new MobileMenuSystem();
 
   console.log("✓ All UI systems initialized");
 
@@ -363,6 +746,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (systemInstances.cursor) systemInstances.cursor.dispose();
     if (systemInstances.tilt) systemInstances.tilt.dispose();
     if (systemInstances.animation) systemInstances.animation.dispose();
+    if (systemInstances.scroll) systemInstances.scroll.dispose();
+    if (systemInstances.modal) systemInstances.modal.dispose();
+    if (systemInstances.theme) systemInstances.theme.dispose();
+    if (systemInstances.preloader) systemInstances.preloader.dispose();
+    if (systemInstances.mobileMenu) systemInstances.mobileMenu.dispose();
   };
 
   window.addEventListener("beforeunload", cleanup);
