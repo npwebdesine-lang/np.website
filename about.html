@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>תהליך העבודה | NP Web Studio</title>
+    <link rel="icon" type="image/png" href="pics/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800&family=Space+Grotesk:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <aside class="theme-switcher-panel">
+      <button
+        class="theme-btn indigo active"
+        data-theme="theme-indigo"
+        aria-label="Night Indigo"
+      ></button>
+      <button
+        class="theme-btn jade"
+        data-theme="theme-jade"
+        aria-label="Jade Dynasty"
+      ></button>
+      <button
+        class="theme-btn copper"
+        data-theme="theme-copper"
+        aria-label="Burnished Copper"
+      ></button>
+    </aside>
+
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+    <canvas id="gl-canvas"></canvas>
+
+    <header>
+      <nav class="navbar" id="navbar">
+        <div class="logo">
+          <a href="index.html" class="logo-link">NP Web Studio.</a>
+        </div>
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">בית</a></li>
+          <li><a href="about.html" class="nav-link active">תהליך עבודה</a></li>
+          <li><a href="works.html" class="nav-link">פרויקטים</a></li>
+          <li><a href="prise.html" class="nav-link">חבילות</a></li>
+          <li><a href="info.html" class="nav-link">מידע</a></li>
+          <li><a href="addons.html" class="nav-link">תוספים</a></li>
+        </ul>
+        <div class="nav-actions">
+          <button class="btn btn-primary open-modal-btn" data-magnetic>
+            <span class="btn-inner">דבר איתי</span>
+          </button>
+          <button class="burger" id="burgerBtn" aria-label="תפריט">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="mobile-menu" id="mobileMenu">
+      <button class="mobile-close" id="mobileClose" aria-label="סגור">
+        &#10005;
+      </button>
+      <a href="index.html" class="mobile-link">בית</a>
+      <a href="about.html" class="mobile-link">תהליך עבודה</a>
+      <a href="works.html" class="mobile-link">פרויקטים</a>
+      <a href="prise.html" class="mobile-link">חבילות</a>
+      <a href="info.html" class="mobile-link">מידע</a>
+      <a href="addons.html" class="mobile-link">תוספים</a>
+    </div>
+
+    <main id="main-content" data-page="about">
+      <section class="hero container">
+        <div class="hero-content">
+          <div class="section-label reveal">תהליך העבודה</div>
+          <h1 class="hero-title reveal">
+            איך אני בונה אתרים<br /><span class="chrome-text"
+              >שממירים אמיתיות</span
+            >
+          </h1>
+          <p class="hero-sub reveal">
+            אני לא מאמין בתבניות מוכנות או עיצוב גנרי. כל פרויקט קיבל ניתוח עמוק
+            של הצרכים העסקיים שלך.
+          </p>
+        </div>
+      </section>
+
+      <div class="divider-line container">
+        <svg><line x1="0" y1="0" x2="100%" y2="0" /></svg>
+      </div>
+
+      <section class="container">
+        <div class="section-label reveal">השלבים</div>
+        <h2 class="section-title reveal">התהליך 4-שלבי שלנו</h2>
+        <div class="steps-container">
+          <div class="step-card glass-card reveal">
+            <div class="step-number">01</div>
+            <h3 class="step-title">גיבוש ואפיון</h3>
+            <p class="step-description">
+              מפגשים עמוקים כדי להבין את העסק שלך, את קהל היעד, את הכל מחדש.
+            </p>
+            <ul class="step-items">
+              <li>ראיון מפורט עם בעל העסק</li>
+              <li>ניתוח התחרות ושוק</li>
+            </ul>
+          </div>
+          <div class="step-card glass-card reveal">
+            <div class="step-number">02</div>
+            <h3 class="step-title">עיצוב ויזואלי</h3>
+            <p class="step-description">
+              בניית שפה ויזואלית שמשדרת את הערך שלך. כל פיקסל מחושב, כל צבע נבחר
+              בתכנון.
+            </p>
+            <ul class="step-items">
+              <li>ניתוח צבעים וטיפוגרפיה</li>
+              <li>דיזיין מוקסאפ בדיוק גבוה</li>
+            </ul>
+          </div>
+          <div class="step-card glass-card reveal">
+            <div class="step-number">03</div>
+            <h3 class="step-title">פיתוח Frontend</h3>
+            <p class="step-description">
+              קוד נקי, מהיר, בנוי לביצועים. אני משתמש בטכנולוגיות מודרניות.
+            </p>
+            <ul class="step-items">
+              <li>אופטימיזציה למובייל תחילה</li>
+              <li>בדיקות ביצועים וLighthouse</li>
+            </ul>
+          </div>
+          <div class="step-card glass-card reveal">
+            <div class="step-number">04</div>
+            <h3 class="step-title">השקה וסיוע</h3>
+            <p class="step-description">
+              הדיוק הופך למהות. אני עוזר בהשקה, עם גיבויים, תחזוקה, וקשר יומי.
+            </p>
+            <ul class="step-items">
+              <li>הקצאה מאובטחת לשרת</li>
+              <li>תמיכה טכנית אחרי השקה</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="divider-line container">
+        <svg><line x1="0" y1="0" x2="100%" y2="0" /></svg>
+      </div>
+
+      <section class="container">
+        <div class="section-label reveal">העקרונות</div>
+        <h2 class="section-title reveal">מה אני מאמין בו</h2>
+        <div class="principles-grid">
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">🎯</div>
+            <h3>מטרה-מבוססת</h3>
+            <p>כל החלטה עיצובית קשורה למטרות העסק שלך.</p>
+          </div>
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">⚡</div>
+            <h3>ביצועים קודם</h3>
+            <p>אתר איטי הוא אתר שאיבד. אני בונה דפים שנטענים במהירות.</p>
+          </div>
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">📱</div>
+            <h3>מובייל ראשון</h3>
+            <p>עיצוב נעשה תחילה למובייל, ואז משופר בעבור שולחן עבודה.</p>
+          </div>
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">🔍</div>
+            <h3>SEO בנוי-ב</h3>
+            <p>כל אתר מובנה לדירוג טוב בחיפוש. HTML סמנטי, מהירות.</p>
+          </div>
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">♿</div>
+            <h3>נגישות</h3>
+            <p>אתר צריך להיות נגיש לכולם. מתן תשומת לב לניגודיות.</p>
+          </div>
+          <div class="principle-card glass-card reveal">
+            <div class="principle-icon">🎨</div>
+            <h3>עיצוב נהדר</h3>
+            <p>ביצועים ויופי הולכים ביד אחת. כל אתר צריך להיראות מעולה.</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="container text-center reveal"
+        style="margin-top: 100px; margin-bottom: 100px"
+      >
+        <h2 class="section-title">מוכן להתחיל?</h2>
+        <p class="hero-sub" style="margin-bottom: 40px; margin-inline: auto">
+          בואו נדבר על הפרויקט שלך. אני אשמח להבין את החזון שלך ולהציע סט
+          תוכנית.
+        </p>
+        <button class="btn btn-primary open-modal-btn" data-magnetic>
+          <span class="btn-inner">קבע שיחת ייעוץ חינם</span>
+        </button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>&copy; 2026 NP Web Studio. All Rights Reserved.</p>
+    </footer>
+
+    <button class="float-wa open-modal-btn" aria-label="WhatsApp">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.698c1.005.572 1.943.874 3.105.874 3.185 0 5.77-2.585 5.771-5.766.001-3.18-2.587-5.767-5.77-5.767zm0 13c-1.396 0-2.618-.521-3.567-1.42l-2.071.545.556-2.019c-1.099-1.258-1.554-2.697-1.553-4.341 0-4.008 3.256-7.265 7.265-7.265 4.009 0 7.269 3.261 7.269 7.268 0 4.006-3.261 7.266-7.268 7.266h-.632z"
+        />
+      </svg>
+    </button>
+
+    <div class="modal-overlay" id="leadModal">
+      <div class="modal-content glass-card">
+        <button class="modal-close-btn" id="closeLeadModal">&#10005;</button>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressBar"></div>
+        </div>
+        <div class="lead-step active" id="step1">
+          <h3 class="modal-title chrome-text">בואו נכיר</h3>
+          <p class="modal-sub">כדי שנוכל לתת לכם את השירות המדויק ביותר.</p>
+          <div class="form-group">
+            <label>איך קוראים לך?</label>
+            <input type="text" id="leadName" placeholder="הכנס/י שם מלא" />
+          </div>
+          <div class="form-group">
+            <label>שם העסק (אופציונלי)</label>
+            <input
+              type="text"
+              id="leadBusiness"
+              placeholder="לדוגמה: רונן פיטנס"
+            />
+          </div>
+          <button class="btn btn-primary btn-full" id="btnNext1">
+            <span class="btn-inner">המשך לשלב הבא &larr;</span>
+          </button>
+        </div>
+        <div class="lead-step" id="step2">
+          <h3 class="modal-title chrome-text">במה אפשר לעזור?</h3>
+          <p class="modal-sub">בחרו את השירות הרלוונטי עבורכם.</p>
+          <div class="options-grid">
+            <div class="service-option" data-value="דף נחיתה">
+              <span class="option-icon">🚀</span><span>דף נחיתה</span>
+            </div>
+            <div class="service-option" data-value="אתר תדמית">
+              <span class="option-icon">💻</span><span>אתר תדמית</span>
+            </div>
+            <div class="service-option" data-value="ייעוץ דיגיטלי">
+              <span class="option-icon">💡</span><span>ייעוץ דיגיטלי</span>
+            </div>
+          </div>
+          <button
+            class="btn btn-primary btn-full"
+            id="btnNext2"
+            disabled
+            style="margin-top: 20px"
+          >
+            <span class="btn-inner">בואו נדבר!</span>
+          </button>
+        </div>
+        <div class="lead-step" id="step3">
+          <div class="loader-ring"></div>
+          <h3 class="modal-title chrome-text">מעולה!</h3>
+          <p class="modal-sub">מעבירים אותך עכשיו לשיחה בוואטסאפ...</p>
+        </div>
+      </div>
+    </div>
+
+  <!-- ================================================== -->
+  <!-- SCRIPT DEPENDENCIES - CRITICAL ORDER -->
+  <!-- ================================================== -->
+
+  <!-- 1. THREE.JS CORE (must load first) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- 2. THREE.JS POST-PROCESSING (depends on THREE) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+  <!-- 3. ANIMATION LIBRARIES (independent of each other) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/anime.js/3.2.2/anime.min.js"></script>
+
+  <!-- 4. TEXT ANIMATION (independent) -->
+  <script src="https://cdn.jsdelivr.net/npm/split-type@0.3.3/umd/index.global.js"></script>
+
+  <!-- 5. SMOOTH SCROLLING (independent) -->
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.umd.js"></script>
+
+  <!-- 6. YOUR SCENE MANAGER (depends on THREE + Post-Processing) -->
+  <script src="js/scene.js"></script>
+
+  <!-- 7. YOUR MAIN LOGIC (depends on everything above) -->
+  <script src="script.js"></script>
+  </body>
+</html>

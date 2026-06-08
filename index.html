@@ -200,22 +200,33 @@
       </div>
     </div>
 
-    <script src="https://unpkg.com/@studio-freight/lenis@1.0.33/dist/lenis.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/RenderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-    <script src="https://unpkg.com/split-type"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <!-- ================================================== -->
+  <!-- SCRIPT DEPENDENCIES - CRITICAL ORDER -->
+  <!-- ================================================== -->
 
-    <script src="js/scenes/particles.js"></script>
-    <script src="js/scenes/torus.js"></script>
-    <script src="js/scenes/orb.js"></script>
-    <script src="js/scenes/ribbon.js"></script>
-    <script src="js/scene.js"></script>
+  <!-- 1. THREE.JS CORE (must load first) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js" crossorigin="anonymous"></script>
-    <script src="script.js"></script>
+  <!-- 2. THREE.JS POST-PROCESSING (depends on THREE) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+  <!-- 3. ANIMATION LIBRARIES (independent of each other) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/anime.js/3.2.2/anime.min.js"></script>
+
+  <!-- 4. TEXT ANIMATION (independent) -->
+  <script src="https://cdn.jsdelivr.net/npm/split-type@0.3.3/umd/index.global.js"></script>
+
+  <!-- 5. SMOOTH SCROLLING (independent) -->
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.umd.js"></script>
+
+  <!-- 6. YOUR SCENE MANAGER (depends on THREE + Post-Processing) -->
+  <script src="js/scene.js"></script>
+
+  <!-- 7. YOUR MAIN LOGIC (depends on everything above) -->
+  <script src="script.js"></script>
   </body>
 </html>
